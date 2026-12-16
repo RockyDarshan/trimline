@@ -1,47 +1,24 @@
-export const PROVIDERS = [
-  "openai",
-  "anthropic",
-  "google",
-  "mistral",
-  "deepseek",
-  "groq",
-] as const;
+export const PROVIDERS = ['openai', 'anthropic', 'google', 'mistral', 'deepseek', 'groq'] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 export const MODEL_IDS = [
-  "claude-opus-5-5",
-  "claude-sonnet-5-5",
-  "claude-haiku-5-5",
-  "gpt-6.3-astra",
-  "gpt-6.2-sol",
-  "gpt-6-luna",
-  "gemini-3.1-pro",
-  "gemini-3.5-flash",
-  "gemini-3.1-flash-lite",
-  "mistral-large-4",
-  "mistral-small-4",
-  "ministral-3-3b",
-  "deepseek-v4-pro",
-  "deepseek-flash",
-  "gpt-oss-120b",
-  "llama-3.3-70b",
-  "llama-3.1-8b",
+  'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5',
+  'gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6-luna',
+  'gemini-4-carbon', 'gemini-4-neon', 'gemini-4-hydrogen',
+  'mistral-large-4', 'mistral-small-4', 'ministral-3-3b',
+  'deepseek-v4-pro', 'deepseek-flash',
+  'gpt-oss-120b', 'llama-3.3-70b', 'llama-3.1-8b',
 ] as const;
 export type ModelId = (typeof MODEL_IDS)[number];
 
-export type ModelClass = "flagship" | "mid" | "small";
+export type ModelClass = 'flagship' | 'mid' | 'small';
 
 /** Quality tiers, best first. Per-task placements live in data/tiers.ts. */
-export const TIERS = ["frontier", "strong", "efficient", "basic"] as const;
+export const TIERS = ['frontier', 'strong', 'efficient', 'basic'] as const;
 export type Tier = (typeof TIERS)[number];
-export const TIER_RANK: Record<Tier, number> = {
-  frontier: 3,
-  strong: 2,
-  efficient: 1,
-  basic: 0,
-};
+export const TIER_RANK: Record<Tier, number> = { frontier: 3, strong: 2, efficient: 1, basic: 0 };
 
-export type PriceStatus = "verified" | "needs_recheck";
+export type PriceStatus = 'verified' | 'needs_recheck';
 
 export interface CachePricing {
   supported: boolean;
@@ -51,6 +28,8 @@ export interface CachePricing {
   writePer1M: number | null;
   /** Hourly storage fee per 1M cached tokens (Gemini explicit caching). Ignored in v1; see notes. */
   storagePer1MPerHour?: number;
+  /** Smallest cacheable prefix in tokens. Missing = CACHE_MIN_PREFIX_TOKENS default (an assumption). */
+  minPrefixTokens?: number;
 }
 
 export interface BatchPricing {
