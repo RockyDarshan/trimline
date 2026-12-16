@@ -1,6 +1,6 @@
-import type { Tier } from "@/types/models";
-import type { QualityReq } from "@/types/workload";
-import type { LeverName } from "@/types/report";
+import type { Tier } from '@/types/models';
+import type { QualityReq } from '@/types/workload';
+import type { LeverName } from '@/types/report';
 
 /**
  * Levers run in this order. Each lever prices against the output of the previous one,
@@ -12,23 +12,19 @@ import type { LeverName } from "@/types/report";
  *  4. batch      - discounts the already-cached cost on the batchable share.
  *  5. committed  - Meterline's flat discount on whatever is left.
  */
-export const LEVER_ORDER: readonly LeverName[] = [
-  "downgrade",
-  "routing",
-  "caching",
-  "batch",
-  "committed",
-];
+export const LEVER_ORDER: readonly LeverName[] = ['downgrade', 'routing', 'caching', 'batch', 'committed'];
 
 /** Minimum tier a model must hold for the task to satisfy the user's requirement. */
 export const REQUIRED_TIER: Record<QualityReq, Tier> = {
-  must_stay_frontier: "frontier",
-  good_enough: "strong",
-  cheapest_that_works: "efficient",
+  must_stay_frontier: 'frontier',
+  good_enough: 'strong',
+  cheapest_that_works: 'efficient',
 };
 
 /**
  * Share of requests routed to an "easy" model: the cheapest model one tier BELOW the requirement.
+ * The easy model is never below 'efficient': 'basic' means no published benchmark score, and
+ * Trimline does not route traffic to a model it cannot cite.
  * must_stay_frontier = 0: such requests cannot go to a sub-frontier model, and if a cheaper
  * frontier-tier model exists, lever 1 already chose it, so there is nothing left to route.
  * 70% / 50% are ASSUMPTIONS (typical support/classification traffic is mostly easy); to be
