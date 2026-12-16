@@ -23,7 +23,12 @@ export const MODELS: ModelSpec[] = [
     class: "flagship",
     inputPer1M: 4,
     outputPer1M: 20,
-    cache: { supported: true, readPer1M: 0.2, writePer1M: 5 }, // 5-min write = 1.25x input
+    cache: {
+      supported: true,
+      readPer1M: 0.2,
+      writePer1M: 5,
+      minPrefixTokens: 512,
+    }, // 5-min write = 1.25x input; 512-token min
     batch: { supported: true, discount: 0.5, stacksWithCache: true },
     priceStatus: "verified",
     sourceUrl: "https://platform.claude.com/docs/en/about-claude/pricing",
@@ -39,7 +44,12 @@ export const MODELS: ModelSpec[] = [
     class: "mid",
     inputPer1M: 2,
     outputPer1M: 10,
-    cache: { supported: true, readPer1M: 0.1, writePer1M: 2.5 },
+    cache: {
+      supported: true,
+      readPer1M: 0.1,
+      writePer1M: 2.5,
+      minPrefixTokens: 512,
+    },
     batch: { supported: true, discount: 0.5, stacksWithCache: true },
     priceStatus: "verified",
     sourceUrl: "https://platform.claude.com/docs/en/about-claude/pricing",
@@ -53,7 +63,12 @@ export const MODELS: ModelSpec[] = [
     class: "small",
     inputPer1M: 0.1,
     outputPer1M: 0.5,
-    cache: { supported: true, readPer1M: 0.01, writePer1M: 0.125 },
+    cache: {
+      supported: true,
+      readPer1M: 0.01,
+      writePer1M: 0.125,
+      minPrefixTokens: 512,
+    },
     batch: { supported: true, discount: 0.5, stacksWithCache: true },
     priceStatus: "verified",
     sourceUrl: "https://platform.claude.com/docs/en/about-claude/pricing",
@@ -110,7 +125,7 @@ export const MODELS: ModelSpec[] = [
     checkedOn: CHECKED,
   },
 
-  // ---------- Google Gemini 4 (read from several third-party trackers dated Dec 2026; official page copy not retrievable) ----------
+  // ---------- Google Gemini 4 (confirmed on official pricing page 2026-12-16) ----------
   {
     id: "gemini-4-carbon",
     provider: "google",
@@ -183,7 +198,12 @@ export const MODELS: ModelSpec[] = [
     class: "flagship",
     inputPer1M: 0.7,
     outputPer1M: 2.1,
-    cache: { supported: true, readPer1M: 0.07, writePer1M: null },
+    cache: {
+      supported: true,
+      readPer1M: 0.07,
+      writePer1M: null,
+      minPrefixTokens: 64,
+    },
     batch: { supported: true, discount: 0.5, stacksWithCache: false }, // 50% batch from older mistral.ai pricing copy; cache stacking unknown, assume no
     priceStatus: "needs_recheck",
     sourceUrl: "https://docs.mistral.ai/inference/pricing",
@@ -231,7 +251,12 @@ export const MODELS: ModelSpec[] = [
     class: "flagship",
     inputPer1M: 1.32,
     outputPer1M: 3.96,
-    cache: { supported: true, readPer1M: 0.044, writePer1M: null },
+    cache: {
+      supported: true,
+      readPer1M: 0.044,
+      writePer1M: null,
+      minPrefixTokens: 64,
+    },
     batch: noBatch,
     priceStatus: "verified",
     sourceUrl: "https://api-docs.deepseek.com/quick_start/pricing",
@@ -247,7 +272,12 @@ export const MODELS: ModelSpec[] = [
     class: "small",
     inputPer1M: 0.3,
     outputPer1M: 1.2,
-    cache: { supported: true, readPer1M: 0.006, writePer1M: null },
+    cache: {
+      supported: true,
+      readPer1M: 0.006,
+      writePer1M: null,
+      minPrefixTokens: 64,
+    },
     batch: noBatch,
     priceStatus: "verified",
     sourceUrl: "https://api-docs.deepseek.com/quick_start/pricing",
@@ -301,5 +331,4 @@ export const MODELS: ModelSpec[] = [
     checkedOn: CHECKED,
   },
 ];
-
 export const PRICING_VERSION = CHECKED_D2;
