@@ -23,7 +23,7 @@ All prices are USD per 1M tokens, list price, standard (non-priority) processing
 
 ## Google Gemini 4 (status: verified)
 
-Confirmed on the official page on 2026-12-16 (implicit caching only; no explicit cache minimum listed).
+Confirmed on the official page on 2026-12-16.
 
 - Gemini 4 Carbon: input $4 / output $20 (from 2026-12-01; $2/$10 introductory rate ended 2026-11-30), cached input $0.20, batch $2 / $10 — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-16
 - Gemini 4 Neon: input $3 / output $15, cached input $0.15, batch $1.50 / $7.50 — same URL — checked 2026-12-16

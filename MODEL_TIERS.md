@@ -54,3 +54,5 @@ Task-specific placements:
 3. **One overall index is not a task benchmark.** For easy tasks such as classification, lower-tier models are probably fine. Using the overall band means Trimline **under-claims savings on easy tasks** rather than over-claiming. That is deliberate: a shareable report must not recommend a model we cannot defend.
 4. **Gemini 4 slots**: Carbon is the flagship slot because Google positions it as its strongest reasoning model, even though Neon scores higher (62 vs 60).
 5. **Unscored means basic** keeps Ministral 3 3B, Llama 3.3 70B, and Llama 3.1 8B at `basic` until v5 scores are published.
+6. **Claude Sonnet 5.5 scores exactly 55**, on the frontier threshold. A one-point change would move it to strong, so its placement is borderline.
+7. **Scores are for each model's highest-effort reasoning variant** (Max, High or Xhigh on the leaderboard). A model used with less reasoning effort may score lower, so a tier can overstate quality at the default settings. Trimline's tiers describe each model's best case.
