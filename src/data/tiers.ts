@@ -1,5 +1,5 @@
-import type { ModelId, Tier } from "@/types/models";
-import type { TaskType } from "@/types/workload";
+import type { ModelId, Tier } from '@/types/models';
+import type { TaskType } from '@/types/workload';
 
 export type TierMap = Record<TaskType, Tier>;
 
@@ -14,47 +14,31 @@ const tiers = (base: Tier, overrides: Partial<TierMap> = {}): TierMap => ({
 });
 
 /**
- * PROVISIONAL placements. See MODEL_TIERS.md: only Haiku 5.5 / classification has a
- * provider-docs citation today; everything else is judgment pending benchmark snapshots.
+ * RULE (full evidence table in MODEL_TIERS.md): a model's tier is a band on the Artificial
+ * Analysis Intelligence Index v5 -- frontier >= 55, strong 40-54, efficient 20-39, basic < 20.
+ * A model with NO published score is 'basic'. We only claim a tier we can cite.
+ * Task overrides exist only where a task-specific source says so.
  */
 export const TIERS_BY_MODEL: Record<ModelId, TierMap> = {
-  "claude-opus-5-5": tiers("frontier"),
-  "claude-sonnet-5-5": tiers("strong", {
-    classification_extraction: "frontier",
-  }),
-  "claude-haiku-5-5": tiers("strong", {
-    classification_extraction: "frontier",
-    code_generation: "efficient",
-    agentic: "efficient",
-  }),
+  // Scored (AA v5 unless noted)
+  'claude-opus-5-5': tiers('frontier'), // 59
+  'claude-sonnet-5-5': tiers('frontier'), // 56 on v4.3.2 (Opus 57.6 on the same version); v5 score not retrieved
+  'gpt-6.3-astra': tiers('frontier'), // 64
+  'gpt-6.2-sol': tiers('frontier'), // 57 (another tracker shows 55.6; both >= 55)
+  'gemini-4-carbon': tiers('frontier'), // 60
+  'gemini-4-neon': tiers('frontier'), // 62
+  'gemini-4-hydrogen': tiers('strong'), // 54
+  'deepseek-flash': tiers('efficient'), // 32
+  'deepseek-v4-pro': tiers('efficient'), // 23.1 (an older 0813 snapshot; current score not found)
+  // Mistral Large 4: 26 overall, but 48 on the AA Coding Agent Index v2.0 -> strong for code/agentic
+  'mistral-large-4': tiers('efficient', { code_generation: 'strong', agentic: 'strong' }),
 
-  "gpt-6.3-astra": tiers("frontier"),
-  "gpt-6.2-sol": tiers("strong", { classification_extraction: "frontier" }),
-  "gpt-6-luna": tiers("efficient", {
-    classification_extraction: "strong",
-    agentic: "basic",
-  }),
-
-  "gemini-3.1-pro": tiers("frontier"),
-  "gemini-3.5-flash": tiers("strong", {
-    classification_extraction: "frontier",
-  }),
-  "gemini-3.1-flash-lite": tiers("efficient", {
-    classification_extraction: "strong",
-    agentic: "basic",
-  }),
-
-  "mistral-large-4": tiers("strong"),
-  "mistral-small-4": tiers("efficient", {
-    classification_extraction: "strong",
-    agentic: "basic",
-  }),
-  "ministral-3-3b": tiers("basic", { classification_extraction: "efficient" }),
-
-  "deepseek-v4-pro": tiers("strong"),
-  "deepseek-flash": tiers("strong", { agentic: "efficient" }),
-
-  "gpt-oss-120b": tiers("strong", { agentic: "efficient" }),
-  "llama-3.3-70b": tiers("efficient", { agentic: "basic" }),
-  "llama-3.1-8b": tiers("basic", { classification_extraction: "efficient" }),
+  // No published score found: basic. Haiku 5.5 / classification is the one provider-documented placement.
+  'claude-haiku-5-5': tiers('basic', { classification_extraction: 'strong' }),
+  'gpt-6-luna': tiers('basic'),
+  'mistral-small-4': tiers('basic'),
+  'ministral-3-3b': tiers('basic'),
+  'gpt-oss-120b': tiers('basic'),
+  'llama-3.3-70b': tiers('basic'),
+  'llama-3.1-8b': tiers('basic'),
 };
