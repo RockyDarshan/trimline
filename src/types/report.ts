@@ -1,12 +1,6 @@
-import type { ModelId, Tier } from "./models";
+import type { ModelId, Tier } from './models';
 
-export const LEVERS = [
-  "downgrade",
-  "routing",
-  "caching",
-  "batch",
-  "committed",
-] as const;
+export const LEVERS = ['downgrade', 'routing', 'caching', 'batch', 'committed'] as const;
 export type LeverName = (typeof LEVERS)[number];
 
 /** One lever applied to one line. Steps chain: each costBefore equals the previous costAfter. */
@@ -22,7 +16,7 @@ export interface LeverStep {
 export interface ModelOption {
   modelId: ModelId;
   tier: Tier;
-  monthlyCost: number; // list price, no other levers, for like-for-like comparison
+  monthlyCost: number; // list price with caching and batch applied (same assumptions as the engine), before routing and the committed discount
   tradeoff: string;
 }
 
@@ -38,11 +32,7 @@ export interface LineResult {
   reason: string; // one sentence
 }
 
-export type Verdict =
-  | "high_savings"
-  | "moderate"
-  | "low_savings"
-  | "already_efficient";
+export type Verdict = 'high_savings' | 'moderate' | 'low_savings' | 'already_efficient';
 
 export interface Report {
   id: string;
