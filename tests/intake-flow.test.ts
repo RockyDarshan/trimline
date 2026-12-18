@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { LlmResponse } from '@/lib/anthropic';
-import { runIntake, toDraftLines, worstCaseCostMicro, costMicro, type IntakeDeps } from '@/lib/intake';
+import type { LlmResponse } from '@/lib/llm';
+import { INTAKE_PRIVACY_NOTICE, runIntake, toDraftLines, worstCaseCostMicro, costMicro, type IntakeDeps } from '@/lib/intake';
 import { TOOL_NAME } from '@/lib/intake-prompt';
 
 const goodLine = {
@@ -18,6 +18,7 @@ function makeDeps(over: Partial<IntakeDeps> = {}) {
   const calls = { llm: 0, reserved: [] as number[], settled: [] as Array<[number, number]> };
   const deps: IntakeDeps = {
     enabled: true,
+    blockRegions: true,
     checkRate: async () => ({ allowed: true, retryAfterSec: 0 }),
     reserve: async (m) => { calls.reserved.push(m); return true; },
     settle: async (r, a) => { calls.settled.push([r, a]); },
@@ -82,7 +83,7 @@ describe('AI intake flow (all failures fall back to the manual form)', () => {
         signal.addEventListener('abort', () => { aborted = true; reject(new Error('aborted')); });
       }),
     });
-    const r = await runIntake(deps, 'v', TEXT, 25);
+    const r = await runIntake(deps, 'v', TEXT, { timeoutMs: 25 });
     expect(r).toMatchObject({ ok: false, reason: 'timeout', status: 504 });
     expect(aborted).toBe(true);
     expect(calls.reserved).toHaveLength(1);
@@ -90,10 +91,13 @@ describe('AI intake flow (all failures fall back to the manual form)', () => {
   });
 
   it('turns an LLM or network error into a manual-form fallback', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { deps } = makeDeps({ callLlm: async () => { throw new Error('500'); } });
     const r = await runIntake(deps, 'v', TEXT);
     expect(r).toMatchObject({ ok: false, reason: 'llm_error' });
     if (!r.ok) expect(r.message).toMatch(/form manually/i);
+    expect(spy).toHaveBeenCalledOnce(); // logged server-side for debugging, never sent to the visitor
+    spy.mockRestore();
   });
 
   it('discards output that fails the schema, is truncated, or is not JSON', async () => {
@@ -126,10 +130,35 @@ describe('AI intake flow (all failures fall back to the manual form)', () => {
     expect(draft?.id).toBe('line-1');
   });
 
-  it('keeps the worst-case cost of one request tiny, so $5/day allows thousands of calls', () => {
+  it('keeps the worst-case reservation small enough that $5/day allows over a hundred calls at once', () => {
     const worst = worstCaseCostMicro('a'.repeat(1000));
-    expect(worst).toBeLessThan(2000); // under $0.002
-    expect(Math.floor(5_000_000 / worst)).toBeGreaterThan(2500);
-    vi.useRealTimers();
+    expect(worst).toBeLessThan(60_000); // under $0.06, counted at list price even on the free tier
+    expect(Math.floor(5_000_000 / worst)).toBeGreaterThan(100);
+    // A realistic call (1,500 tokens in, 600 out including thinking) costs a fraction of that.
+    expect(costMicro(1500, 600)).toBeLessThan(10_000);
+  });
+
+  it('blocks EEA, UK and Swiss visitors while on the free tier, before any limiter, spend or LLM work', async () => {
+    const { deps, calls } = makeDeps();
+    for (const country of ['DE', 'fr', 'GB', 'CH', 'NO']) {
+      expect(await runIntake(deps, 'v', TEXT, { country })).toMatchObject({ ok: false, reason: 'region_restricted', status: 403 });
+    }
+    expect(calls.llm).toBe(0);
+    expect(calls.reserved).toHaveLength(0);
+  });
+
+  it('allows other countries, unknown location, and everyone once the key is on a paid tier', async () => {
+    const { deps } = makeDeps();
+    expect((await runIntake(deps, 'v', TEXT, { country: 'IN' })).ok).toBe(true);
+    expect((await runIntake(deps, 'v', TEXT, { country: null })).ok).toBe(true);
+    expect((await runIntake(deps, 'v', TEXT)).ok).toBe(true);
+    const paid = makeDeps({ blockRegions: false });
+    expect((await runIntake(paid.deps, 'v', TEXT, { country: 'DE' })).ok).toBe(true);
+  });
+
+  it('tells visitors where their text goes', () => {
+    expect(INTAKE_PRIVACY_NOTICE).toMatch(/Google/);
+    expect(INTAKE_PRIVACY_NOTICE).toMatch(/confidential/i);
+    expect(INTAKE_PRIVACY_NOTICE).toMatch(/manual form sends nothing/i);
   });
 });

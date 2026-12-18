@@ -2,7 +2,8 @@ import { runIntake, toDraftLines } from '@/lib/intake';
 import { realIntakeDeps, visitorKey } from '@/lib/intake-deps';
 
 export const runtime = 'nodejs';
-export const maxDuration = 15;
+// Must exceed the 8 s LLM timeout plus database time, or the platform kills the function before our friendly fallback is returned.
+export const maxDuration = 30;
 
 const MAX_BODY_CHARS = 5000;
 
@@ -19,7 +20,9 @@ export async function POST(req: Request): Promise<Response> {
     text = undefined;
   }
 
-  const result = await runIntake(realIntakeDeps(), await visitorKey(req), text);
+  // Set by Vercel at the edge; absent when running locally.
+  const country = req.headers.get('x-vercel-ip-country');
+  const result = await runIntake(realIntakeDeps(), await visitorKey(req), text, { country });
   if (!result.ok) {
     const headers: HeadersInit = result.retryAfterSec ? { 'Retry-After': String(result.retryAfterSec) } : {};
     return Response.json(

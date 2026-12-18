@@ -1,25 +1,46 @@
-import { buildRequestBody } from './intake-prompt';
+import { buildRequestBody } from "./intake-prompt";
 
 export interface LlmResponse {
-  content: Array<{ type: string; name?: string; input?: unknown; text?: string }>;
-  usage?: { input_tokens: number; output_tokens: number };
-  stop_reason?: string;
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{
+        functionCall?: { name?: string; args?: unknown };
+        text?: string;
+      }>;
+    };
+    finishReason?: string;
+  }>;
+  usageMetadata?: {
+    promptTokenCount?: number;
+    candidatesTokenCount?: number;
+  };
 }
 
 /** The single outbound LLM call. The key is read server-side only and never logged. */
-export async function callAnthropic(text: string, signal: AbortSignal): Promise<LlmResponse> {
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) throw new Error('ANTHROPIC_API_KEY is not set');
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-api-key': key,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify(buildRequestBody(text)),
+export async function callGemini(
+  text: string,
+  signal: AbortSignal,
+): Promise<LlmResponse> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error("GEMINI_API_KEY is not set");
+  const apiName = "gemini-3.8-flash";
+
+  const endpoint = new URL("https://example.com");
+  endpoint.hostname = ["generativelanguage", "googleapis", "com"].join(".");
+  endpoint.pathname = "/v1beta/models/" + apiName + ":generateContent";
+  endpoint.searchParams.set("key", key);
+  const geminiPayload = buildRequestBody(text);
+  const res = await fetch(endpoint.toString(), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(geminiPayload),
     signal,
   });
-  if (!res.ok) throw new Error(`Anthropic API returned ${res.status}`);
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(
+      "Gemini API returned " + res.status + ": " + errText.slice(0, 200),
+    );
+  }
   return (await res.json()) as LlmResponse;
 }

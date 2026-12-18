@@ -1,8 +1,9 @@
 import type { WorkloadLine, Source, TrackedField } from '@/types/workload';
 import type { ModelId } from '@/types/models';
-import type { LlmResponse } from './anthropic';
-import { SYSTEM_PROMPT, WORKLOAD_TOOL, INTAKE_MODEL_ID, MAX_OUTPUT_TOKENS, TOOL_NAME } from './intake-prompt';
-import { getModel } from './pricing';
+import type { LlmResponse } from './llm';
+import { INTAKE_MODEL } from '@/data/intake-model';
+import { SYSTEM_PROMPT, WORKLOAD_FUNCTION, MAX_OUTPUT_TOKENS, TOOL_NAME } from './intake-prompt';
+import { isRestrictedCountry } from './regions';
 import { MAX_INTAKE_CHARS, intakeOutputSchema, intakeRequestSchema, type IntakeOutput } from './schemas';
 
 /**
@@ -15,7 +16,7 @@ import { MAX_INTAKE_CHARS, intakeOutputSchema, intakeRequestSchema, type IntakeO
 export type IntakeLine = IntakeOutput['lines'][number];
 
 export type IntakeFailure =
-  | 'bad_request' | 'disabled' | 'unavailable' | 'rate_limited' | 'cap_reached'
+  | 'bad_request' | 'disabled' | 'region_restricted' | 'unavailable' | 'rate_limited' | 'cap_reached'
   | 'timeout' | 'llm_error' | 'no_workload' | 'invalid_output';
 
 export type IntakeResult =
@@ -24,6 +25,8 @@ export type IntakeResult =
 
 export interface IntakeDeps {
   enabled: boolean;
+  /** True while the LLM key is on a free tier that must not serve EEA/UK/CH visitors. */
+  blockRegions: boolean;
   checkRate(subject: string): Promise<{ allowed: boolean; retryAfterSec: number }>;
   reserve(micro: number): Promise<boolean>;
   settle(reservedMicro: number, actualMicro: number): Promise<void>;
@@ -31,11 +34,16 @@ export interface IntakeDeps {
 }
 
 export const INTAKE_TIMEOUT_MS = 8000;
+
+/** Show this next to the AI intake box. Honest about where the text goes. */
+export const INTAKE_PRIVACY_NOTICE =
+  "AI intake sends your description to Google's Gemini API (free tier). Google may use it to improve its products and human reviewers may read it, so don't include confidential or personal information. The manual form sends nothing to an AI.";
 const MANUAL = 'You can fill in the form manually instead. Nothing you typed is lost.';
 
 const FAILURES: Record<IntakeFailure, { status: number; message: string }> = {
   bad_request: { status: 400, message: `Describe your workload in 10 to ${MAX_INTAKE_CHARS} characters. ${MANUAL}` },
   disabled: { status: 503, message: `AI intake is switched off right now. ${MANUAL}` },
+  region_restricted: { status: 403, message: `AI intake is not available in your region right now, because it uses a free-tier AI service that is not offered to users in the EEA, UK and Switzerland. ${MANUAL}` },
   unavailable: { status: 503, message: `AI intake is temporarily unavailable. ${MANUAL}` },
   rate_limited: { status: 429, message: `You have used the AI intake a lot in a short time. ${MANUAL}` },
   cap_reached: { status: 503, message: `AI intake has reached today's usage limit and is paused until tomorrow (00:00 UTC). ${MANUAL}` },
@@ -53,13 +61,13 @@ function fail(reason: IntakeFailure, retryAfterSec?: number): IntakeResult {
 // ---------------------------------------------------------------- cost bounds (micro-USD)
 /** USD per 1M tokens equals micro-USD per token, so cost = tokens x price. */
 export function costMicro(inputTokens: number, outputTokens: number): number {
-  const m = getModel(INTAKE_MODEL_ID);
+  const m = INTAKE_MODEL;
   return Math.ceil(inputTokens * m.inputPer1M + outputTokens * m.outputPer1M);
 }
 
 /** Deliberately pessimistic: 2 characters per token, and the model uses its full output budget. */
 export function worstCaseCostMicro(text: string): number {
-  const chars = SYSTEM_PROMPT.length + JSON.stringify(WORKLOAD_TOOL).length + text.length + 200;
+  const chars = SYSTEM_PROMPT.length + JSON.stringify(WORKLOAD_FUNCTION).length + text.length + 200;
   return costMicro(Math.ceil(chars / 2), MAX_OUTPUT_TOKENS);
 }
 
@@ -95,13 +103,15 @@ export async function runIntake(
   deps: IntakeDeps,
   subject: string,
   rawText: unknown,
-  timeoutMs: number = INTAKE_TIMEOUT_MS,
+  opts: { timeoutMs?: number; country?: string | null } = {},
 ): Promise<IntakeResult> {
+  const timeoutMs = opts.timeoutMs ?? INTAKE_TIMEOUT_MS;
   const input = intakeRequestSchema.safeParse({ text: rawText });
   if (!input.success) return fail('bad_request');
   const text = input.data.text;
 
   if (!deps.enabled) return fail('disabled');
+  if (deps.blockRegions && isRestrictedCountry(opts.country)) return fail('region_restricted');
 
   // Fail closed: if the limiter or the spend store errors, do NOT call the LLM.
   let reserved = 0;
@@ -131,6 +141,7 @@ export async function runIntake(
     });
     response = await Promise.race([call, timeout]);
   } catch (err) {
+    if (!timedOut) console.error('intake LLM call failed:', err instanceof Error ? err.message : String(err));
     // The provider may still have billed us, so the reservation stays in the daily total.
     return fail(timedOut || err instanceof IntakeTimeout ? 'timeout' : 'llm_error');
   } finally {
