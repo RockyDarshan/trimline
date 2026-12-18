@@ -111,7 +111,11 @@ Every answer is validated again in code with Zod (`intakeOutputSchema`), because
           "quality": {
             "type": "string",
             "description": "Quality requirement",
-            "enum": ["must_stay_frontier", "good_enough", "cheapest_that_works"]
+            "enum": [
+              "must_stay_frontier",
+              "good_enough",
+              "cheapest_that_works"
+            ]
           },
           "repeatedPrefixShare": {
             "type": "number",
@@ -155,7 +159,9 @@ Every answer is validated again in code with Zod (`intakeOutputSchema`), because
       }
     }
   },
-  "required": ["lines"]
+  "required": [
+    "lines"
+  ]
 }
 ```
 

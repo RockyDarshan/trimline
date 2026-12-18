@@ -28,18 +28,21 @@ No test needs a network connection, a database or an API key: the LLM, rate limi
 6. rejects a reviewed workload line with an unknown model or unknown source key
 7. normalises lead emails and rejects bots that fill the honeypot field
 
-## tests/intake-flow.test.ts (11 tests, the AI intake guard rails and fallback)
+## tests/intake-flow.test.ts (14 tests, the AI intake guard rails and fallback)
 1. returns validated lines and settles the reservation down to the real cost
 2. rejects bad input (too short, over 1,000 chars, missing, wrong type) before any limiter, spend or LLM work
 3. stops rate-limited visitors without calling the LLM or spending anything
 4. pauses intake when the daily cap is reached, and the message points to the manual form
 5. fails closed when the limiter or spend store is down, and when intake is disabled
 6. aborts a slow LLM call at the timeout and keeps the reservation in the daily total
-7. turns an LLM or network error into a manual-form fallback
+7. turns an LLM or network error into a manual-form fallback (error logged server-side only)
 8. discards output that fails the schema, is truncated, or is not JSON
 9. accepts JSON returned as fenced text, and reports an empty answer as "no workload"
 10. marks inferred fields for review and forces a model choice when the model is unknown
-11. keeps the worst-case cost of one request under $0.002, so $5/day allows thousands of calls
+11. keeps the worst-case reservation under $0.06, so $5/day allows over a hundred calls at once
+12. blocks EEA, UK and Swiss visitors on the free tier before any limiter, spend or LLM work
+13. allows other countries, unknown location, and everyone once the key is on a paid tier
+14. tells visitors where their text goes (privacy notice)
 
 ## tests/spend-cap.test.ts (4 tests, the $5/day cap)
 1. never lets total spend pass the cap with 10,000 concurrent reservation attempts
@@ -53,13 +56,26 @@ No test needs a network connection, a database or an API key: the LLM, rate limi
 3. enforces the daily limit across hourly windows
 4. aligns windows to the clock and stores a salted hash of the IP, not the IP
 
-## tests/intake-prompt.test.ts (6 tests, prompt and schema)
-1. keeps the tool-schema enums identical to the code constants (no drift)
-2. forces the tool call, caps output, and targets the catalog model's real API name
-3. wraps user text as data and cannot be tricked into closing the wrapper tag
-4. never asks the model for money math or a recommendation
-5. is documented verbatim in PROMPTS.md, including the output schema
-6. a conforming model answer passes Zod validation
+## tests/intake-prompt.test.ts (8 tests, prompt and function schema)
+1. keeps the function-schema enums identical to the code constants (no drift)
+2. forces the function call, caps output, and sets no temperature
+3. uses only plain schema features: no null in any enum, every enum is a string enum
+4. turns the unknown-model sentinel into null when validating
+5. wraps user text as data and cannot be tricked into closing the wrapper tag
+6. never asks the model for money math or a recommendation
+7. is documented verbatim in PROMPTS.md, including the output schema
+8. a conforming model answer passes Zod validation
+
+## tests/gemini.test.ts (9 tests, provider adapter)
+1. calls the configured intake model and keeps the key out of the URL and body
+2. pins the intake model to a dated, priced, sourced config and never to a moving alias
+3. turns a function-call answer into the neutral shape, counting thinking tokens as output
+4. ignores thinking text and still reads JSON returned as plain text
+5. treats truncation, safety blocks and empty candidates as unusable output
+6. never throws on malformed responses
+7. (fetch stubbed) sends the key only in the x-goog-api-key header
+8. (fetch stubbed) throws with the status and Google's error text, for server logs only
+9. (fetch stubbed) refuses to call out without a key
 
 ## tests/catalog.test.ts (5 tests, data integrity)
 1. one spec per model id
@@ -68,9 +84,9 @@ No test needs a network connection, a database or an API key: the LLM, rate limi
 4. positive prices, https source URL and a check date on every model
 5. cache support always has a read price; batch support always has a discount
 
-Total: 50 tests.
+Total: 64 tests.
 
 ## How the tests were checked
-- Mutation checks: deliberately breaking the engine or the guard rails (cumulative savings, removing the no-price-increase guard, routing frontier traffic, committed discount first, removing the cap check, not failing closed, dropping the timeout flag, not clamping the cap) makes the matching tests fail.
+- Mutation checks: deliberately breaking the engine or the guard rails (cumulative savings, removing the no-price-increase guard, routing frontier traffic, committed discount first, removing the cap check, not failing closed, dropping the timeout flag, not clamping the cap, removing the region guard, putting the API key in the URL, not counting thinking tokens, putting null back in the enum, dropping the forced function call) makes the matching tests fail.
 - The two production SQL statements and `db/schema.sql` were run against an in-process Postgres (PGlite): upsert counting, cap enforcement at exactly the cap, refund floor at zero. That check is not part of the repo test suite.
-- Not tested: a real call to the Anthropic API and a real Neon database. Those need your keys; see PROMPTS.md "What I have not measured".
+- Not tested: a real call to the Gemini API and a real Neon database. Those need your keys; see PROMPTS.md "What I have not measured".
