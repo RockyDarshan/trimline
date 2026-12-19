@@ -14,3 +14,10 @@ create table if not exists daily_spend (
   day       date   primary key,
   micro_usd bigint not null default 0
 );
+
+-- Saved reports. The public page shows models, volumes and savings; no email or company is stored here.
+create table if not exists reports (
+  id         text        primary key,
+  data       jsonb       not null,
+  created_at timestamptz not null default now()
+);

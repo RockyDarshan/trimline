@@ -10,7 +10,7 @@ import {
 } from '@/types/report';
 import type { WorkloadLine } from '@/types/workload';
 import { applyBatch, applyCaching, applyCommitted, applyDowngrade, applyRouting, type LeverFn } from './levers';
-import { getModel, planCost, primaryModelId, singleModelPlan, type Plan } from './pricing';
+import { effectiveLine, getModel, planCost, primaryModelId, singleModelPlan, type Plan } from './pricing';
 import { buildReason, topOptions } from './recommend';
 
 /**
@@ -27,7 +27,8 @@ const LEVER_FUNCTIONS: Record<LeverName, LeverFn> = {
   committed: applyCommitted,
 };
 
-export function analyzeLine(line: WorkloadLine): LineResult {
+export function analyzeLine(input: WorkloadLine): LineResult {
+  const line = effectiveLine(input);
   let plan: Plan = singleModelPlan(line.modelId);
   const baselineMonthly = planCost(line, plan);
 

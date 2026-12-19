@@ -35,9 +35,7 @@ export interface IntakeDeps {
 
 export const INTAKE_TIMEOUT_MS = 8000;
 
-/** Show this next to the AI intake box. Honest about where the text goes. */
-export const INTAKE_PRIVACY_NOTICE =
-  "AI intake sends your description to Google's Gemini API (free tier). Google may use it to improve its products and human reviewers may read it, so don't include confidential or personal information. The manual form sends nothing to an AI.";
+export { INTAKE_PRIVACY_NOTICE } from '@/data/copy';
 const MANUAL = 'You can fill in the form manually instead. Nothing you typed is lost.';
 
 const FAILURES: Record<IntakeFailure, { status: number; message: string }> = {

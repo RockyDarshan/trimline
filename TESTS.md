@@ -77,6 +77,49 @@ No test needs a network connection, a database or an API key: the LLM, rate limi
 8. (fetch stubbed) throws with the status and Google's error text, for server logs only
 9. (fetch stubbed) refuses to call out without a key
 
+## tests/effective-line.test.ts (4 tests, retries and re-sent history)
+1. changes nothing when both are 0 or missing
+2. retries add requests: 50% retried means 1.5x the baseline
+3. re-sent history adds input tokens but is not part of the cacheable prefix
+4. keeps the levers chained and non-negative when both are set
+
+## tests/form-state.test.ts (10 tests, form logic and saved state)
+1. reads friendly number formats (40,000, 40k, 2.5m) and rejects junk
+2. turns a valid form line into a workload line (percent to fraction, source marks kept)
+3. explains each problem in plain words, field by field
+4. validates every line and reports errors only for the bad ones
+5. keeps inferred marks, turns shares into percentages, leaves an unknown model blank
+6. stops counting a value as inferred once the person edits it
+7. replaces an untouched form with AI results but appends to a form in use, up to the line limit
+8. round-trips through storage
+9. never trusts storage: corrupt, wrong-shape, wrong-version and oversized data fall back to a blank form
+10. keeps working when storage is blocked or full
+
+## tests/report-service.test.ts (6 tests, creating a report)
+1. runs the deterministic engine, saves the result with the input, returns the id
+2. rejects invalid input (6 cases) with a clear message and saves nothing
+3. stops visitors who create too many reports, without saving
+4. says so, and keeps the form, when the database is down
+5. stores no email or company anywhere in the public report
+6. makes unguessable url-safe ids and rejects anything else (including SQL-looking ids)
+
+## tests/results.test.ts (7 tests, the results page, rendered on the server)
+1. shows the three headline numbers, lever chart, per-line detail and top-3 table
+2. lists all five levers, with the Meterline discount labelled as an assumption
+3. formats headline numbers from the report totals
+4. is honest for an already-efficient setup and does not promote it as a win
+5. flags models whose price is still being re-verified, and only those
+6. never contains an email or company field
+7. verdict messaging differs for each outcome
+
+## tests/ui-a11y-copy.test.ts (6 tests, accessibility and copy limits)
+1. every input and select has a label that points at it
+2. error text is linked to its field and the field is marked invalid
+3. estimated values are marked so they can be checked
+4. the AI box shows the privacy notice and a character counter
+5. headline is 10 words or fewer, subheadline 25 or fewer
+6. visitors are told the AI text goes to Google and the manual form sends nothing
+
 ## tests/catalog.test.ts (5 tests, data integrity)
 1. one spec per model id
 2. all six providers covered
@@ -84,9 +127,10 @@ No test needs a network connection, a database or an API key: the LLM, rate limi
 4. positive prices, https source URL and a check date on every model
 5. cache support always has a read price; batch support always has a discount
 
-Total: 64 tests.
+Total: 97 tests.
 
 ## How the tests were checked
-- Mutation checks: deliberately breaking the engine or the guard rails (cumulative savings, removing the no-price-increase guard, routing frontier traffic, committed discount first, removing the cap check, not failing closed, dropping the timeout flag, not clamping the cap, removing the region guard, putting the API key in the URL, not counting thinking tokens, putting null back in the enum, dropping the forced function call) makes the matching tests fail.
+- Mutation checks: deliberately breaking the engine or the guard rails (cumulative savings, removing the no-price-increase guard, routing frontier traffic, committed discount first, removing the cap check, not failing closed, dropping the timeout flag, not clamping the cap, removing the region guard, putting the API key in the URL, not counting thinking tokens, putting null back in the enum, dropping the forced function call, edits not clearing the estimated mark, ignoring retries in the engine, trusting storage blindly) makes the matching tests fail.
 - The two production SQL statements and `db/schema.sql` were run against an in-process Postgres (PGlite): upsert counting, cap enforcement at exactly the cap, refund floor at zero. That check is not part of the repo test suite.
-- Not tested: a real call to the Gemini API and a real Neon database. Those need your keys; see PROMPTS.md "What I have not measured".
+- The reports table and its insert/select SQL were run on an in-process Postgres (PGlite). A production `next build` was run once on the Day 4 code and succeeded.
+- Not tested: a real call to the Gemini API and a real Neon database; the pages in a real browser (no screenshots or Lighthouse run yet). Those need your keys; see PROMPTS.md "What I have not measured".

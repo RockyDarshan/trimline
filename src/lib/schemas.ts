@@ -1,19 +1,14 @@
-import { z } from "zod";
-import { MODEL_IDS } from "@/types/models";
-import {
-  QUALITY_REQS,
-  TASK_TYPES,
-  TRACKED_FIELDS,
-  type WorkloadLine,
-} from "@/types/workload";
+import { z } from 'zod';
+import { MODEL_IDS } from '@/types/models';
+import { QUALITY_REQS, TASK_TYPES, TRACKED_FIELDS, type WorkloadLine } from '@/types/workload';
 
 export const MAX_INTAKE_CHARS = 1000;
 export const MAX_LINES = 10;
 
 const share = z.number().min(0).max(1);
-const sourceEnum = z.enum(["user", "inferred"]);
+const sourceEnum = z.enum(['user', 'inferred']);
 
-const sourcesSchema = z
+export const sourcesSchema = z
   .object({
     modelId: sourceEnum.optional(),
     requestsPerMonth: sourceEnum.optional(),
@@ -38,6 +33,8 @@ export const workloadLineSchema = z.object({
   quality: z.enum(QUALITY_REQS),
   repeatedPrefixShare: share,
   batchableShare: share,
+  retryRate: z.number().min(0).max(5).optional(),
+  historyTokens: z.number().int().min(0).max(2_000_000).optional(),
   sources: sourcesSchema,
 }) satisfies z.ZodType<WorkloadLine>;
 
@@ -71,13 +68,7 @@ export const intakeOutputSchema = z.object({
 export type IntakeOutput = z.infer<typeof intakeOutputSchema>;
 
 // --- Lead capture ---
-export const SPEND_BANDS = [
-  "under_1k",
-  "1k_5k",
-  "5k_20k",
-  "20k_100k",
-  "over_100k",
-] as const;
+export const SPEND_BANDS = ['under_1k', '1k_5k', '5k_20k', '20k_100k', 'over_100k'] as const;
 
 export const leadSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),

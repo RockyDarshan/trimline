@@ -1,4 +1,5 @@
 import type { ModelId, Tier } from './models';
+import type { WorkloadLine } from './workload';
 
 export const LEVERS = ['downgrade', 'routing', 'caching', 'batch', 'committed'] as const;
 export type LeverName = (typeof LEVERS)[number];
@@ -50,4 +51,10 @@ export interface Report {
   verdict: Verdict;
   /** True if any model used was flagged needs_recheck. Shown as a caveat on the page. */
   hasUnverifiedPrices: boolean;
+}
+
+/** What is saved per report and shown on the public page. Contains no email or company name. */
+export interface StoredReport {
+  report: Report;
+  lines: WorkloadLine[];
 }

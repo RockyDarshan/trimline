@@ -111,6 +111,25 @@ export function effectiveCost(line: WorkloadLine, modelId: ModelId): number {
   return planCost(line, singleModelPlan(modelId, { caching: true, batch: true }));
 }
 
+/**
+ * Applies the two inputs spreadsheets usually miss. Retries add requests; re-sent chat history adds
+ * input tokens to every request (and is not part of the cacheable prefix). Everything downstream
+ * (baseline, every lever, the comparison) is priced on this effective line, so levers stay consistent.
+ */
+export function effectiveLine(line: WorkloadLine): WorkloadLine {
+  const retry = line.retryRate ?? 0;
+  const history = line.historyTokens ?? 0;
+  if (retry === 0 && history === 0) return line;
+  const prefixTokens = line.avgInputTokens * line.repeatedPrefixShare;
+  const input = line.avgInputTokens + history;
+  return {
+    ...line,
+    requestsPerMonth: line.requestsPerMonth * (1 + retry),
+    avgInputTokens: input,
+    repeatedPrefixShare: input > 0 ? prefixTokens / input : 0,
+  };
+}
+
 export function primaryModelId(plan: Plan): ModelId {
   const first = plan.allocations[0];
   if (!first) throw new Error('Plan has no allocations');
