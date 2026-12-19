@@ -3,7 +3,7 @@ import { QUALITY_LABELS, TASK_LABELS, TIER_LABELS } from '@/data/labels';
 import { TIER_RANK } from '@/types/models';
 import type { LeverStep, ModelOption } from '@/types/report';
 import type { WorkloadLine } from '@/types/workload';
-import { pct } from './format';
+import { pct, pctSaved } from './format';
 import { effectiveCost, getModel, listCost, meetsRequirement, tierOf } from './pricing';
 
 /** Text built from templates only. No LLM writes any explanation. */
@@ -55,7 +55,7 @@ export function buildReason(
 
   if (applied.has('downgrade')) {
     const cheaperBy = 1 - listCost(line, recommendedId) / listCost(line, line.modelId);
-    actions.push(`switch from ${cur.name} to ${rec.name} (${pct(cheaperBy)} cheaper at list price)`);
+    actions.push(`switch from ${cur.name} to ${rec.name} (${pctSaved(cheaperBy)} cheaper at list price)`);
   }
   if (applied.has('routing') && routedId) {
     actions.push(`route ${pct(routedShare)} of easy requests to ${getModel(routedId).name}`);

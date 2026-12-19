@@ -8,7 +8,7 @@ import {
 } from '@/data/assumptions';
 import { TIER_RANK } from '@/types/models';
 import type { WorkloadLine } from '@/types/workload';
-import { int, pct } from './format';
+import { int, pct, pctSaved } from './format';
 import {
   cacheMinTokens,
   effectiveCost,
@@ -62,7 +62,7 @@ export const applyDowngrade: LeverFn = (line, plan) => {
   return {
     plan: { ...plan, allocations: [{ modelId: best.id, share: 1 }] },
     applied: true,
-    note: `Switch to ${target.name}: rated ${tierOf(best.id, line.task)} for ${TASK_LABELS[line.task]}, which meets "${QUALITY_LABELS[line.quality]}", and ${pct(cheaperBy)} cheaper at list price.`,
+    note: `Switch to ${target.name}: rated ${tierOf(best.id, line.task)} for ${TASK_LABELS[line.task]}, which meets "${QUALITY_LABELS[line.quality]}", and ${pctSaved(cheaperBy)} cheaper at list price.`,
   };
 };
 
