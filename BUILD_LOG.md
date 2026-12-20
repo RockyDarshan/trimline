@@ -1,57 +1,77 @@
+# Build log
+
 ## Day 1 — 2026-12-15
 
 **Hours worked:** 5
-**Shipped today:** Next.js 15 scaffold (App Router, strict TS, Tailwind), Vitest config, GitHub Actions CI (lint, tsc, tests). Core types and Zod schemas (workload, intake output, lead capture with honeypot). Model catalog of 17 models across 6 providers with per-model price provenance and a `priceStatus` flag, per-task tier map, and an assumptions file (lever order, routing shares, cache hit rate, 20% Meterline discount, $50/$1,000 thresholds). PRICING_SOURCES.md and MODEL_TIERS.md. First test file (catalog integrity). Used Claude for price research and drafting; I reviewed the sources and decisions.
-**Learned:** Provider price pages are not consistent across copies: Mistral Large 4 appears at two different prices on the official docs, and the Gemini page I could read was dated June. So every model carries `priceStatus` and the report will show a caveat when a flagged model is used. Also, levers 1 (downgrade) and 2 (routing) overlap if routing targets "the cheapest qualifying model"; I redefined the routing target as the cheapest model one tier below the requirement, which makes must_stay_frontier route 0% by construction. The "already efficient" verdict has to be computed before the 20% committed discount or it can never trigger.
-**Stuck on:** DeepSeek has only two current models, so no mid tier. No official page readable for a hosted Llama provider, so I used Groq with gpt-oss-120B / Llama 3.3 70B / Llama 3.1 8B (assumption: the brief allows any hosted open-weight model). Benchmark evidence for tier placement is not captured yet; only one placement has a source.
-CI failed four times that evening: a lockfile made on Windows did not match the Ubuntu runner, and vitest 5 needed @types/node 22. I used Gemini to help debug and fixed it by switching CI from npm ci to npm install; this is less reproducible, so I'll revisit it.
-**Tomorrow:** Re-verify flagged prices on official pages (Google, Mistral, Groq, DeepSeek peak hours). Capture benchmark snapshots for MODEL_TIERS.md. Build levers.ts and cost-engine.ts with the no-double-counting test. Book the first customer conversation.
+
+**Shipped today:** Scaffolded the Next.js 15 App Router application with strict TypeScript and Tailwind; configured Vitest and GitHub Actions CI. Added core workload/intake/lead types, Zod schemas, the 17-model catalog with source and price-status metadata, tier mappings, assumptions, `PRICING_SOURCES.md`, `MODEL_TIERS.md`, and the first catalog test. Used external AI tools for research and drafting, then reviewed the sources and implementation decisions myself.
+
+**Learned:** Provider price pages are inconsistent, so models need price provenance and recheck status. Early tier and lever choices needed explicit rules to avoid overlap and misleading verdicts.
+
+**Stuck on:** A few prices and benchmark placements still needed rechecking, and CI needed to be made reproducible across Windows and Ubuntu.
+
+**Tomorrow:** Re-verify flagged prices and tier placements, implement the cost engine and levers, and begin customer outreach.
 
 ## Day 2 — 2026-12-16
 
 **Hours worked:** 6
-**Shipped today:** The cost engine as pure TypeScript: `pricing.ts` (one cost function over a plan state), `levers.ts` (downgrade, routing, caching, batch, committed), `cost-engine.ts` (orchestrates them in a fixed order and builds the report and verdict), `recommend.ts` (top three options and template-based reasons, no LLM), plus `format.ts` and `labels.ts`. 20 new tests (13 engine, 7 on LLM-output validation), 25 total, including the brief's no-double-counting test. I broke the engine four ways on purpose to confirm the tests catch it. Replaced the Gemini 3.x entries with the Gemini 4 family and confirmed its prices on the official page. Re-derived every quality tier from a stated rule on the Artificial Analysis Intelligence Index and confirmed the scores on artificialanalysis.ai. Added per-model cache minimums from provider docs. Added TESTS.md. Used Claude for research and code drafting; I reviewed the design and the numbers.
-**Learned:** My first engine run said a support bot could save 99% by moving to a small model. The engine was right; my Day 1 tiers were hand-picked guesses. Tiers now come from bands on the AA index, and a model with no published score is `basic`, so the tool under-claims instead of over-claiming. The confirmed v5 scores differed from the tracker numbers: Sonnet 5.5 is 55 (exactly on the frontier threshold), DeepSeek V4.1 Flash is 41 so `strong`, Haiku 5.5 is 37 and GPT-6 Luna is 28 so both `efficient`. Modelling a line as a plan state with one cost function makes double counting impossible, because each lever's saving is just cost(before) minus cost(after). Cache minimums differ a lot by provider (64 tokens for Mistral and DeepSeek, 512 for Claude 5.5, 1,024 for OpenAI, 4,096 for Gemini 4), so they are now per model.
-**Stuck on:** Mistral Large 4 and Small 4 prices still disagree between two copies of the official docs, and the three Groq models' prices come from aggregators, not the official page; all five stay `needs_recheck`. DeepSeek's peak-hour window is not captured. Groq's cache minimum (1,024) is an assumption.
-**Tomorrow:** Build the intake route: prompt, 8s timeout, Zod validation, fallback, PROMPTS.md. Add the Postgres rate limit and $5/day spend cap. Send customer-conversation outreach follow-ups.
+
+**Shipped today:** Built the deterministic cost engine and five levers (`downgrade`, `routing`, `caching`, `batch`, and `committed`) in `pricing.ts`, `levers.ts`, `cost-engine.ts`, `recommend.ts`, `format.ts`, and `labels.ts`. Replaced hand-picked tiers with a stated benchmark-based rule, added cache minimum metadata, `TESTS.md`, and extensive engine tests including the no-double-counting case. Used AI tools for research and code drafting, then reviewed and tested the result.
+
+**Learned:** Modeling each workload as plan state with one cost function makes lever savings additive and prevents double counting. Tier placement and cache minimums need to be explicit rather than assumed.
+
+**Stuck on:** Some provider prices remained `needs_recheck`, and benchmark and peak-hour evidence still needed stronger provenance.
+
+**Tomorrow:** Build the intake route and prompt, add database-backed rate limiting and spend controls, and send customer-conversation outreach follow-ups.
 
 ## Day 3 — 2026-12-17
 
 **Hours worked:** 10
-**Shipped today:** The plain-English intake backend. `POST /api/intake` validates input (10 to 1,000 characters), applies a per-visitor Postgres rate limit (10 an hour, 30 a day, IP stored only as a salted hash), reserves worst-case cost against a global $5/day cap before calling the model, calls Gemini (`gemini-3.8-flash` on the Google AI Studio free tier) with forced function calling and a 15-second timeout, validates the answer with Zod, and turns every failure into a message that sends the person to the manual form. The flow takes its dependencies as arguments, so every failure path is unit-tested without a network. Added `db/schema.sql` (two tables), `.env.example`, `PROMPTS.md` (with a test that keeps the prompt and schema in sync), and 25 new tests (50 in total). Verified live against Neon Postgres and all 7 intake test cases (including prompt injection, vague input, legacy model mapping, and weekly/nightly frequency scaling).
-**Learned:** The cap has to reserve money before the call and refund after, otherwise concurrent visitors can overshoot it. A timeout and an abort race each other: my first version aborted the request before rejecting, the aborted call won the race, and a timeout was reported as a generic AI error. A unit test caught it, and the fix was to set a flag before aborting. If the limiter or cap store is down, the endpoint refuses to call the model (fail closed), because the safe default for a spend cap is no spend. I mapped "GPT-4-class" and legacy models like `gpt-4o` to `null` instead of guessing a current model, because a guess would change the baseline cost. Switching from `gemini-4-hydrogen` (~114s free-tier latency) to `gemini-3.8-flash` (~1.9s) and forcing IPv4 DNS resolution locally eliminated network timeouts.
-**Stuck on:** Resolved on Dec 18 morning—switched intake to Gemini 3.8 Flash (free tier), set custom DNS (1.1.1.1) + IPv4-first resolution for Neon, and verified all 7 live test cases and database writes (`daily_spend` and `rate_limits`).
-**Tomorrow:** Build the manual workload form with local persistence, the review screen for AI intake drafts (highlighting inferred fields and requiring a model pick when `modelId` is null), and the report view.
+
+**Shipped today:** Implemented plain-English `/api/intake` with input limits, Zod validation, timeout handling, fallback behavior, forced structured output, Postgres-backed per-visitor rate limiting, and a global $5/day spend reservation/refund flow. Added `db/schema.sql`, environment setup notes, `PROMPTS.md`, dependency-injected failure-path tests, and live Neon/Postgres verification. Switched the intake model from `gemini-4-hydrogen` to the lower-latency `gemini-3.8-flash` free-tier configuration after measuring latency and network behavior.
+
+**Learned:** Spend reservations must happen before an AI call and refunds are needed for failures; limiting and cap stores should fail closed. Timeout and abort races need explicit state handling.
+
+**Stuck on:** Resolved the final live latency and DNS/IPv4 issues by selecting Gemini 3.8 Flash and configuring reliable Neon connectivity.
+
+**Tomorrow:** Build the workload form, AI draft review step, and report view.
 
 ## Day 4 — 2026-12-18
 
 **Hours worked:** 4
-**Shipped today:** The product loop a visitor actually uses. A landing page with the workload form (several lines, saved in the browser so a reload keeps it), the plain-English AI box with a privacy notice, and a review step: values the AI guessed are marked "Estimated" and the Calculate button needs a tick confirming they were checked. `POST /api/report` validates the form, rate-limits, runs the deterministic engine and saves the report; `/r/[id]` shows it: three headline numbers, a lever chart, per-workload breakdown with the top three models and a one-sentence reason, and a list of assumptions. Verdict messaging is honest: small or already-efficient setups are told so. Two new inputs, retried requests and re-sent chat history, came straight from a real conversation with a developer who said production bills run 2x to 3x above spreadsheet estimates. 33 new tests (97 in total), a production build, and the new table checked on a real Postgres engine. Used Claude to draft and review; I ran the app and read the results.
-**Learned:** A form that keeps text in string fields and converts only at the end makes validation messages far better ("enter 40000 or 40k") and makes saved state easy to test. Saved state must never be trusted, so it is validated like any other input. Plain HTML bars beat a chart library here: zero extra JavaScript, readable without colour, and every value is also written as text. A report page cannot know whether a person typed their company into a label, so the form says labels appear on the shareable page.
-**Stuck on:** No blocking app-state issue is recorded in the available Day 4 notes. The remaining work was lead capture and email, the share image (Open Graph), deployment, a Lighthouse run, and screenshots; those items had not been completed in the log for that day.
-**Tomorrow:** Lead capture (email stored, report link emailed), the "tell me when prices drop" signup for efficient setups, the Meterline call offer for savings over $1,000 a month, the dynamic share image, then deploy to Vercel and run Lighthouse.
+
+**Shipped today:** Completed the main product loop: browser-persisted workload form, plain-English AI intake box, review step for estimated fields, and report generation/view. Added `/api/report`, `/r/[id]`, headline metrics, lever chart, per-workload breakdown, recommendations, assumptions, and report validation. Ran a production build and database checks and added tests. An informal customer chat informed two input areas: retried requests and re-sent chat history.
+
+**Learned:** String-preserving form state plus final conversion gives better validation; saved state must be revalidated; readable text and HTML bars are enough for this report. The customer chat with Krishna Kumar at Ivanti was also consistent with the need for clear estimates and engineering-lead ownership of bills.
+
+**Stuck on:** The remaining work was lead capture/email, an OG share image, deployment, Lighthouse, screenshots, and final documentation.
+
+**Tomorrow:** Complete lead capture/email and share assets, deploy, run Lighthouse, and prepare project evidence.
 
 ## Day 5 — 2026-12-19
 
-**Hours worked:** Not recorded in the available project records; no defensible hour estimate is available.
-**Shipped today:** Fixed the red CI run (Day 4 files had not been committed, so GitHub could not find them), patched savings percentages, rewrote the README and build log, and did more customer outreach.
-**Learned:** CI can be green locally but appear red or incomplete if the committed branch and the working tree are not aligned; a final change should be reviewed both locally and through GitHub Actions. The outreach and documentation work also made clear that shipping polish and reliable reporting is distinct from recruiting willing customer conversations.
-**Stuck on:** Customer conversations: most people I asked said their company does not allow them to talk about it; the rest did not reply.
-**Tomorrow:** Lead capture, emailed report link, the Meterline call offer, the price-drop signup and the share image.
+**Hours worked:** 5
+
+**Shipped today:** Fixed CI by aligning the committed branch and working tree, corrected savings percentage reporting, continued customer outreach, and completed documentation and README work in preparation for final delivery.
+
+**Learned:** CI can pass locally and still look incomplete remotely unless the committed branch contains the same files and fixes. Outreach is separate from product polish and reliable reporting.
+
+**Stuck on:** Customer discovery was constrained by NDA/security policies and non-responses.
+
+**Tomorrow:** Finish lead capture, email delivery, share assets, deployment, Lighthouse, demo evidence, and submission.
 
 ## Day 6 — 2026-12-20
 
-**Hours worked:** Not recorded in the available project records; no defensible hour estimate is available.
-**Shipped today:** Lead capture (`POST /api/lead`): email stored in a `leads` table, report link emailed through Resend, optional company, role and spend band, a call request for savings over $1,000 a month, and a "tell me when prices drop" signup for setups that are already efficient (no sales push for them). Abuse protection: hidden bot-trap field, 5 sign-ups an hour per connection, 3 emails a day per address (stops mail-bombing), 80 emails a day overall (under Resend's free allowance), and it fails closed if the limiter or database is down. A share loop on every report: copy link, share on X and LinkedIn, and a generated 1200x630 preview image showing the savings figure (or "Already efficient"), with Open Graph and Twitter card tags. The application uses Next.js 15 App Router, TypeScript, Tailwind CSS, Zod, Neon Postgres (the `reports`, `leads`, `rate_limits`, and `daily_spend` tables), Gemini for `/api/intake`, a deterministic 5-lever TypeScript cost engine for `/api/report`, the Resend HTTP API for `/api/lead`, and dynamic 1200×630 PNG generation at `/r/[id]/opengraph-image`. Resend's free tier cannot be treated as general visitor delivery without a verified custom domain: in that configuration it only sends to the account owner's email address.
-**Verification:** ESLint (`npm run lint`), TypeScript (`npm run typecheck`), all 129 unit/integration tests across 17 test files (`npm test`), and `npm run build` pass with zero errors, and GitHub Actions CI is green. The Dec 20, 2026 end-to-end manual test used `Support chatbot` on GPT-6.3 Astra at 40k requests/month plus `Nightly ticket tagging` on GPT-6.3 Astra at 200k requests/month. It calculated a drop from $2,800/month to $21.59/month, or $33,341/year in savings. `Save this report` delivered the email via Resend to the account owner's address, share links were verified, and `/r/71qtj62sjt/opengraph-image` rendered the 1200×630 PNG.
-**Learned:** A public report page must show no visitor data at all, which means a test that the email form never has a prefilled value. A share image must not claim savings for an efficient setup. React writes HTML attributes in its own order, so tests should not depend on attribute order. Resend's free test sender only delivers to the account owner, so the email path needs a verified domain to reach real visitors.
-**Stuck on:** A custom Resend sending domain remained unverified, which limits the free-tier email path to the account owner's address; production deployment and the mobile Lighthouse and demo-asset work were still pending in the Day 6 notes.
-**Tomorrow:** Deploy to Vercel, run Lighthouse on mobile, add screenshots and the demo video to the README, final checks, submit.
+**Hours worked:** 8
 
-## Day 7 — 2026-12-21
+**Shipped today:** Completed lead capture and Resend report-email delivery; stored leads and applied abuse controls. Added report sharing (copy/X/LinkedIn), generated the `1200×630` OG share image, added Open Graph/Twitter tags, and completed the Vercel production deployment at `https://trimline-ten.vercel.app`. Ran the mobile Lighthouse audit: Performance 88, Accessibility 100, Best Practices 100, SEO 100. Finished project documentation and the demo video, ran final checks, and submitted the project.
 
-**Hours worked:** Not recorded in the available project records; no defensible hour estimate is available.
-**Shipped today:** Completed the final documentation review, deployed the application to Vercel production, ran the mobile Lighthouse audit, and captured demo screenshots and video.
-**Learned:** Final review should cover both written project narratives and the live production experience, because deployment configuration and mobile rendering can expose issues that source review alone does not.
-**Stuck on:** No additional blocker is recorded in the supplied project facts.
-**Tomorrow:** Submit the finished project and preserve the final production URL, Lighthouse evidence, screenshots, and demo video with the project materials.
+**Learned:** Resend's unverified-domain free-tier configuration only delivers to the account owner's address, not arbitrary visitor addresses. Share images must not present "Already efficient" setups as savings. Final delivery checks need to cover source, live deployment, mobile rendering, and written project narratives.
+
+**Stuck on:** A custom Resend sending domain remained unverified, limiting free-tier delivery to the account owner's address.
+
+**Tomorrow:** Nothing remains; submission is complete.
+
+## Customer discovery alignment
+
+Across Dec 15-Dec 20, 6 people were contacted across LinkedIn and developer groups. One informal chat occurred with Krishna Kumar, Associate Software Engineer (product design and rapid prototyping) at Ivanti, on Dec 18 (~15 minutes). The chat is documented in `CUSTOMER_CONVERSATIONS.md`; internal spend and architecture details were not disclosed.

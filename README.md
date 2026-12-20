@@ -1,3 +1,8 @@
+# Trimline
+
+- **Live site:** `https://trimline-ten.vercel.app`
+- **Demo video:** `https://drive.google.com/file/d/14mJR5ttTD_fH6T8dfHAlLcZC5UzdT7cW/view?usp=sharing`
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
@@ -34,3 +39,29 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Environment variables
+
+| Variable               | Description                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `RESEND_API_KEY`       | Resend key for the report email. Without a verified domain, Resend only delivers to your own account address. |
+| `EMAIL_FROM`           | Sender, for example `Trimline <onboarding@resend.dev>`.                                                       |
+| `NEXT_PUBLIC_SITE_URL` | Public address of the site, no trailing slash. Used in emails and share previews.                             |
+
+## Screenshots
+
+- [Home](docs/screenshots/01-home.png)
+- [Form](docs/screenshots/02-form.png)
+- [Results](docs/screenshots/03-results.png)
+- [Per workload](docs/screenshots/04-per-workload.png)
+
+## Project documents
+
+- [Architecture](ARCHITECTURE.md)
+- [Development log](DEVLOG.md)
+- [Go-to-market](GTM.md)
+- [Unit economics](UNIT_ECONOMICS.md)
+- [Metrics](METRICS.md)
+- [Landing copy](LANDING_COPY.md)
+- [Retrospective](RETRO.md)
+- [Customer conversations](CUSTOMER_CONVERSATIONS.md)
