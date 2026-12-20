@@ -63,8 +63,11 @@ describe('results page', () => {
     expect(html([{ ...base, modelId: 'claude-sonnet-5-5', quality: 'must_stay_frontier' }]).markup).not.toContain('still being re-verified');
   });
 
-  it('never contains an email or company field', () => {
-    expect(html([base]).markup).not.toMatch(/email|company/i);
+  it('never shows or prefills a visitor email or company on the public page', () => {
+    const { markup } = html([base]);
+    const inputs = [...markup.matchAll(/<input\b[^>]*>/g)].map((m) => m[0]);
+    for (const tag of inputs.filter((t) => /name="(email|company|role)"/.test(t))) expect(tag).not.toMatch(/\bvalue=/);
+    expect(markup).not.toMatch(/@[a-z0-9-]+\.[a-z]{2,}/i);
   });
 });
 

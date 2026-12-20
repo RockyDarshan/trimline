@@ -3,9 +3,14 @@ import { CACHE_HIT_RATE, COMMITTED_DISCOUNT, ROUTING_EASY_SHARE } from '@/data/a
 import { pct } from '@/lib/format';
 import { getModel } from '@/lib/pricing';
 import type { StoredReport } from '@/types/report';
+import { AlertsSignup } from '@/components/AlertsSignup';
+import { LeadForm } from '@/components/LeadForm';
+import { ShareLinks } from '@/components/ShareLinks';
+import { usd } from '@/lib/format';
 import { HeadlineNumbers } from './HeadlineNumbers';
 import { LeverChart } from './LeverChart';
 import { LineBreakdown } from './LineBreakdown';
+import { MeterlineCTA } from './MeterlineCTA';
 import { VerdictBanner } from './VerdictBanner';
 
 /** Names of models in this report whose price is still being re-verified. */
@@ -20,8 +25,12 @@ function unverifiedModels({ report, lines }: StoredReport): string[] {
   return [...names];
 }
 
-export function ReportView({ stored }: { stored: StoredReport }) {
+export function ReportView({ stored, reportUrl }: { stored: StoredReport; reportUrl?: string }) {
   const { report, lines } = stored;
+  const { totals, verdict } = report;
+  const high = verdict === 'high_savings';
+  const honest = verdict === 'low_savings' || verdict === 'already_efficient';
+  const shareText = honest ? 'I checked my LLM API bill with Trimline and my setup is already efficient.' : `I could cut my LLM API bill by about ${usd(totals.annualSavings)} a year. Check yours with Trimline:`;
   const unverified = unverifiedModels(stored);
   return (
     <div className="space-y-6">
@@ -32,6 +41,8 @@ export function ReportView({ stored }: { stored: StoredReport }) {
 
       <VerdictBanner report={report} />
       <HeadlineNumbers totals={report.totals} />
+      {reportUrl ? <ShareLinks reportUrl={reportUrl} text={shareText} /> : null}
+      {high ? <MeterlineCTA extraFromCommitment={totals.byLever.committed} /> : null}
 
       {unverified.length > 0 ? (
         <p role="note" className="rounded-xl border border-amber-400 bg-amber-50 p-4 text-sm text-amber-950">
@@ -40,6 +51,19 @@ export function ReportView({ stored }: { stored: StoredReport }) {
       ) : null}
 
       <LeverChart totals={report.totals} />
+
+      <section id="save-report" aria-labelledby="save-heading" className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm sm:p-6">
+        <h2 id="save-heading" className="text-lg font-bold text-slate-900">Save this report</h2>
+        <p className="mt-1 mb-4 text-sm text-slate-700">Get a link in your inbox so you can come back to it or send it to a colleague.</p>
+        <LeadForm reportId={report.id} offerCall={high} />
+        {honest ? (
+          <div className="mt-6 border-t border-slate-200 pt-4">
+            <h3 className="text-base font-bold text-slate-900">Prices change often</h3>
+            <p className="mt-1 text-sm text-slate-700">There is nothing worth changing today, so we will not invent a saving. If you would like, we will tell you when prices drop for the models in this report.</p>
+            <AlertsSignup reportId={report.id} />
+          </div>
+        ) : null}
+      </section>
 
       <section aria-labelledby="lines-heading" className="space-y-4">
         <h2 id="lines-heading" className="text-lg font-bold text-slate-900">Per workload</h2>

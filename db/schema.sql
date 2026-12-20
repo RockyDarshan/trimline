@@ -21,3 +21,17 @@ create table if not exists reports (
   data       jsonb       not null,
   created_at timestamptz not null default now()
 );
+
+-- Leads: someone who left an email after seeing a report (saved report, call request or price-drop signup).
+create table if not exists leads (
+  id         bigserial   primary key,
+  email      text        not null,
+  company    text,
+  role       text,
+  spend_band text,
+  report_id  text        not null,
+  intent     text        not null,
+  wants_call boolean     not null default false,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists leads_email_report_intent on leads (email, report_id, intent);

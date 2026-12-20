@@ -69,13 +69,16 @@ export type IntakeOutput = z.infer<typeof intakeOutputSchema>;
 
 // --- Lead capture ---
 export const SPEND_BANDS = ['under_1k', '1k_5k', '5k_20k', '20k_100k', 'over_100k'] as const;
+export const LEAD_INTENTS = ['save_report', 'price_alert'] as const;
 
 export const leadSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
   company: z.string().trim().max(100).optional(),
   role: z.string().trim().max(100).optional(),
   spendBand: z.enum(SPEND_BANDS).optional(),
-  reportId: z.string().min(8).max(40),
+  reportId: z.string().regex(/^[A-Za-z0-9_-]{8,40}$/),
+  intent: z.enum(LEAD_INTENTS).default('save_report'),
+  wantsCall: z.boolean().default(false),
   // Honeypot: real users never see or fill this. Any value means a bot.
   website: z.string().max(0).optional(),
 });

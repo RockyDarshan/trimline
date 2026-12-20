@@ -11,3 +11,11 @@ export const INTAKE_PRIVACY_NOTICE =
 
 export const EXAMPLE_TEXT =
   'We run a support bot on GPT-4-class models, about 40k chats a month, long system prompt, and a nightly job that tags 200k tickets.';
+
+export const SPEND_BAND_LABELS: Record<string, string> = {
+  under_1k: 'Under $1,000 a month',
+  '1k_5k': '$1,000 to $5,000 a month',
+  '5k_20k': '$5,000 to $20,000 a month',
+  '20k_100k': '$20,000 to $100,000 a month',
+  over_100k: 'Over $100,000 a month',
+};

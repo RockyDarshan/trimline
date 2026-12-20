@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { siteOrigin } from '@/lib/site-url';
 import './globals.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin()),
   title: 'Trimline: find out how much of your LLM bill is waste',
   description: 'Describe your LLM workload and get an instant, sourced estimate of savings from cheaper models, caching and batch pricing. Free, no login.',
 };

@@ -109,7 +109,7 @@ No test needs a network connection, a database or an API key: the LLM, rate limi
 3. formats headline numbers from the report totals
 4. is honest for an already-efficient setup and does not promote it as a win
 5. flags models whose price is still being re-verified, and only those
-6. never contains an email or company field
+6. never shows or prefills a visitor email or company on the public page
 7. verdict messaging differs for each outcome
 
 ## tests/ui-a11y-copy.test.ts (6 tests, accessibility and copy limits)
@@ -120,6 +120,46 @@ No test needs a network connection, a database or an API key: the LLM, rate limi
 5. headline is 10 words or fewer, subheadline 25 or fewer
 6. visitors are told the AI text goes to Google and the manual form sends nothing
 
+## tests/format.test.ts (2 tests, savings percentages never overstate)
+1. rounds down, so 99.5% saved is not shown as 100%
+2. shows <1% for small real amounts, 0% for none, and 100% only when everything is saved
+
+## tests/lead-service.test.ts (12 tests, lead capture)
+1. stores the lead and emails a link to the report, without company or role in the email
+2. silently ignores bots that fill the hidden field: nothing stored, nothing sent
+3. rejects bad input before touching any limiter or storage
+4. refuses a report id that does not exist
+5. limits each connection to 5 sign-ups an hour
+6. limits emails to one address to 3 a day, even from different connections (no mail-bombing)
+7. stays under the daily email allowance: leads are still saved, nothing more is sent
+8. fails closed when the limiter or database is down, and sends nothing
+9. keeps the lead and tells the truth when the email cannot be sent
+10. records a price-drop signup without sending any email
+11. remembers a call request only for saved reports, and acknowledges it
+12. treats a repeat sign-up as a duplicate but still allows a (limited) resend
+
+## tests/email-share-og.test.ts (10 tests, email, sharing and the share image)
+1. email leads with the savings and the link
+2. email does not claim savings for an efficient setup
+3. email escapes anything unsafe in the link
+4. sending does nothing without an API key
+5. the key goes in a bearer header, never in the body
+6. failures return false, never throw, and never log the key
+7. share links carry the report address
+8. absolute addresses are built from request headers
+9. the image shows the savings figure, never claims savings for an efficient setup, never shows labels
+10. renders a real 1200x630 PNG, for a report and for the fallback
+
+## tests/lead-ui.test.ts (8 tests, what each visitor is offered)
+1. a Meterline call is offered prominently only for big savings
+2. an already-efficient setup gets no sales push, and a price-drop signup instead
+3. share buttons appear only when the report address is known
+4. every visitor can save the report
+5. the lead form labels every field and keeps optional fields optional
+6. the bot trap is hidden from people and screen readers
+7. blank optional fields are not sent
+8. server errors and network failures become plain messages
+
 ## tests/catalog.test.ts (5 tests, data integrity)
 1. one spec per model id
 2. all six providers covered
@@ -127,7 +167,7 @@ No test needs a network connection, a database or an API key: the LLM, rate limi
 4. positive prices, https source URL and a check date on every model
 5. cache support always has a read price; batch support always has a discount
 
-Total: 97 tests.
+Total: 129 tests.
 
 ## How the tests were checked
 - Mutation checks: deliberately breaking the engine or the guard rails (cumulative savings, removing the no-price-increase guard, routing frontier traffic, committed discount first, removing the cap check, not failing closed, dropping the timeout flag, not clamping the cap, removing the region guard, putting the API key in the URL, not counting thinking tokens, putting null back in the enum, dropping the forced function call, edits not clearing the estimated mark, ignoring retries in the engine, trusting storage blindly) makes the matching tests fail.
