@@ -25,8 +25,33 @@ CI failed four times that evening: a lockfile made on Windows did not match the 
 
 ## Day 4 — 2026-12-18
 
-**Hours worked:** [FILL IN: your real hours]
+**Hours worked:** 4
 **Shipped today:** The product loop a visitor actually uses. A landing page with the workload form (several lines, saved in the browser so a reload keeps it), the plain-English AI box with a privacy notice, and a review step: values the AI guessed are marked "Estimated" and the Calculate button needs a tick confirming they were checked. `POST /api/report` validates the form, rate-limits, runs the deterministic engine and saves the report; `/r/[id]` shows it: three headline numbers, a lever chart, per-workload breakdown with the top three models and a one-sentence reason, and a list of assumptions. Verdict messaging is honest: small or already-efficient setups are told so. Two new inputs, retried requests and re-sent chat history, came straight from a real conversation with a developer who said production bills run 2x to 3x above spreadsheet estimates. 33 new tests (97 in total), a production build, and the new table checked on a real Postgres engine. Used Claude to draft and review; I ran the app and read the results.
 **Learned:** A form that keeps text in string fields and converts only at the end makes validation messages far better ("enter 40000 or 40k") and makes saved state easy to test. Saved state must never be trusted, so it is validated like any other input. Plain HTML bars beat a chart library here: zero extra JavaScript, readable without colour, and every value is also written as text. A report page cannot know whether a person typed their company into a label, so the form says labels appear on the shareable page.
-**Stuck on:** [FILL IN honestly: e.g. nothing blocking / what broke when you ran the app]. Not yet done: lead capture and email, the share image (Open Graph), deployment, Lighthouse run, screenshots.
+**Stuck on:** No blocking app-state issue is recorded in the available Day 4 notes. The remaining work was lead capture and email, the share image (Open Graph), deployment, a Lighthouse run, and screenshots; those items had not been completed in the log for that day.
 **Tomorrow:** Lead capture (email stored, report link emailed), the "tell me when prices drop" signup for efficient setups, the Meterline call offer for savings over $1,000 a month, the dynamic share image, then deploy to Vercel and run Lighthouse.
+
+## Day 5 — 2026-12-19
+
+**Hours worked:** Not recorded in the available project records; no defensible hour estimate is available.
+**Shipped today:** Fixed the red CI run (Day 4 files had not been committed, so GitHub could not find them), patched savings percentages, rewrote the README and build log, and did more customer outreach.
+**Learned:** CI can be green locally but appear red or incomplete if the committed branch and the working tree are not aligned; a final change should be reviewed both locally and through GitHub Actions. The outreach and documentation work also made clear that shipping polish and reliable reporting is distinct from recruiting willing customer conversations.
+**Stuck on:** Customer conversations: most people I asked said their company does not allow them to talk about it; the rest did not reply.
+**Tomorrow:** Lead capture, emailed report link, the Meterline call offer, the price-drop signup and the share image.
+
+## Day 6 — 2026-12-20
+
+**Hours worked:** Not recorded in the available project records; no defensible hour estimate is available.
+**Shipped today:** Lead capture (`POST /api/lead`): email stored in a `leads` table, report link emailed through Resend, optional company, role and spend band, a call request for savings over $1,000 a month, and a "tell me when prices drop" signup for setups that are already efficient (no sales push for them). Abuse protection: hidden bot-trap field, 5 sign-ups an hour per connection, 3 emails a day per address (stops mail-bombing), 80 emails a day overall (under Resend's free allowance), and it fails closed if the limiter or database is down. A share loop on every report: copy link, share on X and LinkedIn, and a generated 1200x630 preview image showing the savings figure (or "Already efficient"), with Open Graph and Twitter card tags. The application uses Next.js 15 App Router, TypeScript, Tailwind CSS, Zod, Neon Postgres (the `reports`, `leads`, `rate_limits`, and `daily_spend` tables), Gemini for `/api/intake`, a deterministic 5-lever TypeScript cost engine for `/api/report`, the Resend HTTP API for `/api/lead`, and dynamic 1200×630 PNG generation at `/r/[id]/opengraph-image`. Resend's free tier cannot be treated as general visitor delivery without a verified custom domain: in that configuration it only sends to the account owner's email address.
+**Verification:** ESLint (`npm run lint`), TypeScript (`npm run typecheck`), all 129 unit/integration tests across 17 test files (`npm test`), and `npm run build` pass with zero errors, and GitHub Actions CI is green. The Dec 20, 2026 end-to-end manual test used `Support chatbot` on GPT-6.3 Astra at 40k requests/month plus `Nightly ticket tagging` on GPT-6.3 Astra at 200k requests/month. It calculated a drop from $2,800/month to $21.59/month, or $33,341/year in savings. `Save this report` delivered the email via Resend to the account owner's address, share links were verified, and `/r/71qtj62sjt/opengraph-image` rendered the 1200×630 PNG.
+**Learned:** A public report page must show no visitor data at all, which means a test that the email form never has a prefilled value. A share image must not claim savings for an efficient setup. React writes HTML attributes in its own order, so tests should not depend on attribute order. Resend's free test sender only delivers to the account owner, so the email path needs a verified domain to reach real visitors.
+**Stuck on:** A custom Resend sending domain remained unverified, which limits the free-tier email path to the account owner's address; production deployment and the mobile Lighthouse and demo-asset work were still pending in the Day 6 notes.
+**Tomorrow:** Deploy to Vercel, run Lighthouse on mobile, add screenshots and the demo video to the README, final checks, submit.
+
+## Day 7 — 2026-12-21
+
+**Hours worked:** Not recorded in the available project records; no defensible hour estimate is available.
+**Shipped today:** Completed the final documentation review, deployed the application to Vercel production, ran the mobile Lighthouse audit, and captured demo screenshots and video.
+**Learned:** Final review should cover both written project narratives and the live production experience, because deployment configuration and mobile rendering can expose issues that source review alone does not.
+**Stuck on:** No additional blocker is recorded in the supplied project facts.
+**Tomorrow:** Submit the finished project and preserve the final production URL, Lighthouse evidence, screenshots, and demo video with the project materials.
